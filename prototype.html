@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>NextGen Coders - Transport Tracker</title>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  
+  <style>
+    body { font-family: Arial, sans-serif; margin: 0; }
+    #map { height: 500px; width: 75%; float: left; }
+    #sidebar {
+      width: 25%; float: right; height: 500px;
+      background: #f5f5f5; padding: 10px; overflow-y: auto;
+      border-left: 2px solid #ddd;
+    }
+    .bus-card {
+      background: white; margin: 8px 0; padding: 10px;
+      border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+    }
+    #chatbot {
+      margin-top: 20px; padding: 10px; border: 1px solid #ccc;
+      border-radius: 8px; background: #fff;
+    }
+    #chatlog { height: 100px; overflow-y: auto; font-size: 14px; margin-bottom: 5px; }
+    input { width: 80%; padding: 5px; }
+    button { padding: 5px; cursor: pointer; }
+    h2 { margin: 0 0 8px 0; background:#007BFF; color:white; padding:10px; }
+  </style>
+</head>
+<body>
+  <h2>🚍 NextGen Coders – Smart Transport Tracker</h2>
+  
+  <div id="map"></div>
+  <div id="sidebar">
+    <h3>Live Buses</h3>
+    <div id="busList"></div>
+
+    <div id="chatbot">
+      <b>BusBuddy Chatbot 🤖</b>
+      <div id="chatlog"></div>
+      <input id="userInput" placeholder="Ask about your bus..." />
+      <button onclick="askBot()">Send</button>
+    </div>
+  </div>
+
+  <script>
+    // Initialize map
+    var map = L.map('map').setView([28.6139, 77.2090], 12);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap contributors'
+    }).addTo(map);
+
+    // Bus icon
+    var busIcon = L.icon({
+      iconUrl: "https://cdn-icons-png.flaticon.com/512/61/61231.png",
+      iconSize: [40, 40],
+      iconAnchor: [20, 20]
+    });
+
+    // Bus data
+    var buses = [
+      { name: "Bus 101", path: [[28.6139,77.2090],[28.6208,77.2300],[28.6353,77.2249],[28.6448,77.2167]], eta: 5, nextStop: "Kashmiri Gate" },
+      { name: "Bus 202", path: [[28.7041,77.1025],[28.6939,77.2000],[28.6790,77.2500],[28.6650,77.2900]], eta: 7, nextStop: "Rajouri Garden" },
+      { name: "Bus 303", path: [[28.5355,77.3910],[28.5600,77.3300],[28.5850,77.2800],[28.6139,77.2090]], eta: 10, nextStop: "Botanical Garden" }
+    ];
+
+    var markers = [];
+
+    // Add buses
+    buses.forEach((bus) => {
+      var marker = L.marker(bus.path[0], {icon: busIcon}).addTo(map);
+      marker.bindPopup(`<b>${bus.name}</b><br>Next Stop: ${bus.nextStop}<br>ETA: ${bus.eta} mins`);
+      markers.push({ marker: marker, path: bus.path, index: 0, bus: bus });
+
+      // Sidebar card
+      document.getElementById("busList").innerHTML += `
+        <div class="bus-card">
+          <b>${bus.name}</b><br>
+          Next Stop: ${bus.nextStop}<br>
+          ETA: ${bus.eta} mins
+        </div>
+      `;
+    });
+
+    // Move buses
+    setInterval(() => {
+      markers.forEach(bus => {
+        bus.index = (bus.index + 1) % bus.path.length;
+        bus.marker.setLatLng(bus.path[bus.index]);
+        bus.marker.openPopup();
+      });
+    }, 3000);
+
+    // Chatbot
+    function askBot() {
+      let input = document.getElementById("userInput").value.toLowerCase();
+      let reply = "Sorry, I didn’t get that.";
+      if (input.includes("market")) reply = "Bus 101 will reach Market in 6 mins.";
+      if (input.includes("noida")) reply = "Bus 303 will leave Noida in 10 mins.";
+      if (input.includes("isbt")) reply = "Bus 101 will reach ISBT in 12 mins.";
+      
+      document.getElementById("chatlog").innerHTML += `<div><b>You:</b> ${input}</div>`;
+      document.getElementById("chatlog").innerHTML += `<div><b>Bot:</b> ${reply}</div>`;
+      document.getElementById("userInput").value = "";
+    }
+  </script>
+</body>
+</html>
